@@ -32,13 +32,13 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Add dependencies: WebMVC, Validation, Security, Data JPA, Redis, Actuator, Flyway, PostgreSQL driver, springdoc 3.2.1, JJWT including `jjwt-gson`, and test dependencies.
 - [x] Add Spring AI 2.1.1 dependency behind the Day 4 integration task; do not configure Gemini yet.
 - [x] Configure application profiles and environment-based properties.
-- [ ] Configure `/docs` Swagger UI path.
-- [ ] Add a health endpoint and verify application startup.
+- [x] Configure `/docs` Swagger UI path.
+- [x] Add a health endpoint and verify application startup.
 
 ### 3. Database and common infrastructure
-- [ ] Add Flyway migration for users/actors and roles.
-- [ ] Add Flyway migration for restaurants and riders.
-- [ ] Add Flyway migration for orders, order events, payments, offers, webhook events, idempotency keys, and outbox events.
+- [x] Add Flyway migration for users/actors and roles.
+- [x] Add Flyway migration for restaurants and riders.
+- [x] Add Flyway migration for orders, order events, payments, offers, webhook events, idempotency keys, and outbox events.
 - [ ] Add required foreign keys, check constraints, and indexes.
 - [ ] Add partial unique index for one `PENDING` offer per order/rider pair.
 - [ ] Confirm there is no `UNIQUE(order_id, rider_id)` constraint.

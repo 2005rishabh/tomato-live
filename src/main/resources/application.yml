@@ -25,6 +25,10 @@ spring:
       # Keep Gemini disabled until the Day 4 Spring AI integration task.
       chat: none
 
+springdoc:
+  swagger-ui:
+    path: /docs
+
 app:
   eval:
     enabled: ${ENABLE_EVAL_HOOKS:false}
