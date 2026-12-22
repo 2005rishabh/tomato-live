@@ -1,0 +1,25 @@
+package com.tomato;
+
+import com.tomato.auth.repository.UserRepository;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+
+import static org.mockito.Mockito.mock;
+
+/**
+ * Provides mock JPA repository beans solely while the {@code test} profile excludes
+ * JDBC/JPA/Flyway auto-configuration (until Testcontainers datasource wiring is active).
+ * Automatically backs off whenever a real repository bean or {@code @MockitoBean} is present.
+ */
+@Configuration
+@Profile("test")
+public class TestJpaStubConfig {
+
+    @Bean
+    @ConditionalOnMissingBean(UserRepository.class)
+    UserRepository userRepositoryStub() {
+        return mock(UserRepository.class);
+    }
+}

@@ -54,7 +54,7 @@ class HealthControllerTest {
                 .build();
         HttpResponse<String> response = HttpClient.newHttpClient()
                 .send(request, HttpResponse.BodyHandlers.ofString());
-        // Default Spring Security protects routes until Section 4 configures SecurityFilterChain.
-        assertThat(response.statusCode()).isIn(200, 401);
+        // /api/health is public under SecurityConfig.
+        assertThat(response.statusCode()).isEqualTo(200);
     }
 }

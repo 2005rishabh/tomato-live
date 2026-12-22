@@ -47,10 +47,10 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Add request validation and validation-error mapping.
 
 ### 4. Authentication and actors
-- [ ] Implement password hashing and user lookup.
-- [ ] Implement JWT creation with subject and role claims.
-- [ ] Implement one `OncePerRequestFilter` for JWT authentication.
-- [ ] Configure role-based route authorization.
+- [x] Implement password hashing and user lookup.
+- [x] Implement JWT creation with subject and role claims.
+- [x] Implement one `OncePerRequestFilter` for JWT authentication.
+- [x] Configure role-based route authorization.
 - [ ] Add actor creation/service logic for customer, restaurant, rider, and admin.
 - [ ] Add tests for missing, invalid, expired, and valid JWTs.
 - [ ] Add tests for role and ownership restrictions.
