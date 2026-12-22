@@ -39,12 +39,12 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Add Flyway migration for users/actors and roles.
 - [x] Add Flyway migration for restaurants and riders.
 - [x] Add Flyway migration for orders, order events, payments, offers, webhook events, idempotency keys, and outbox events.
-- [ ] Add required foreign keys, check constraints, and indexes.
-- [ ] Add partial unique index for one `PENDING` offer per order/rider pair.
-- [ ] Confirm there is no `UNIQUE(order_id, rider_id)` constraint.
-- [ ] Set Hibernate schema mode to `validate` or `none`; never use `ddl-auto=update`.
-- [ ] Add global exception handling and the consistent error response.
-- [ ] Add request validation and validation-error mapping.
+- [x] Add required foreign keys, check constraints, and indexes.
+- [x] Add partial unique index for one `PENDING` offer per order/rider pair.
+- [x] Confirm there is no `UNIQUE(order_id, rider_id)` constraint.
+- [x] Set Hibernate schema mode to `validate` or `none`; never use `ddl-auto=update`.
+- [x] Add global exception handling and the consistent error response.
+- [x] Add request validation and validation-error mapping.
 
 ### 4. Authentication and actors
 - [ ] Implement password hashing and user lookup.
