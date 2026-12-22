@@ -45,6 +45,8 @@ class SwaggerUiPathTest {
     void apiDocsEndpointRespondsWithOpenApiSpec() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.openapi").exists());
+                .andExpect(jsonPath("$.openapi").exists())
+                .andExpect(jsonPath("$.paths['/api/health'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/eval/actors']").doesNotExist());
     }
 }

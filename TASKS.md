@@ -63,8 +63,8 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Generate signed JWTs for each returned actor.
 - [x] Seed rider GEO members, latest-location hashes, and 60-second online TTL keys in Redis.
 - [x] Create restaurants near the supplied coordinate with coordinate jitter.
-- [ ] Test that dispatch discovery can find seeded riders before any explicit location ping.
-- [ ] Verify `/docs` exposes the implemented endpoints.
+- [x] Test that dispatch discovery can find seeded riders before any explicit location ping.
+- [x] Verify `/docs` exposes the implemented endpoints.
 
 **Day 1 exit gate:** application starts; migrations pass; JWT works; eval hook returns exact JSON; Redis contains seeded riders; `/docs` opens.
 

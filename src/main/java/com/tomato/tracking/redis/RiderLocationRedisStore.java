@@ -2,11 +2,20 @@ package com.tomato.tracking.redis;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.geo.Circle;
+import org.springframework.data.geo.Distance;
+import org.springframework.data.geo.GeoResult;
+import org.springframework.data.geo.GeoResults;
+import org.springframework.data.geo.Metrics;
 import org.springframework.data.geo.Point;
+import org.springframework.data.redis.connection.RedisGeoCommands.GeoLocation;
+import org.springframework.data.redis.connection.RedisGeoCommands.GeoRadiusCommandArgs;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -58,6 +67,37 @@ public class RiderLocationRedisStore {
 
     public boolean isOnline(String riderId) {
         return Boolean.TRUE.equals(redisTemplate.hasKey(onlineKey(riderId)));
+    }
+
+    public List<String> findNearbyOnlineRiders(double latitude, double longitude, double radiusKm) {
+        if (!Double.isFinite(latitude) || latitude < -90.0 || latitude > 90.0) {
+            throw new IllegalArgumentException("latitude must be between -90 and 90");
+        }
+        if (!Double.isFinite(longitude) || longitude < -180.0 || longitude > 180.0) {
+            throw new IllegalArgumentException("longitude must be between -180 and 180");
+        }
+        if (!Double.isFinite(radiusKm) || radiusKm <= 0.0) {
+            throw new IllegalArgumentException("radiusKm must be > 0");
+        }
+
+        Circle searchArea = new Circle(new Point(longitude, latitude), new Distance(radiusKm, Metrics.KILOMETERS));
+        GeoResults<GeoLocation<String>> results = redisTemplate.opsForGeo().radius(
+                RIDERS_GEO_KEY,
+                searchArea,
+                GeoRadiusCommandArgs.newGeoRadiusArgs().sortAscending()
+        );
+        if (results == null) {
+            return List.of();
+        }
+
+        List<String> onlineRiders = new ArrayList<>();
+        for (GeoResult<GeoLocation<String>> result : results) {
+            String riderId = result.getContent().getName();
+            if (riderId != null && isOnline(riderId)) {
+                onlineRiders.add(riderId);
+            }
+        }
+        return onlineRiders;
     }
 
     public Optional<RiderLocationSnapshot> getLatestLocation(String riderId) {
