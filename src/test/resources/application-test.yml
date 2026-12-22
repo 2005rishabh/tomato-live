@@ -1,0 +1,20 @@
+spring:
+  autoconfigure:
+    # Temporary until Flyway migrations and Testcontainers wiring are added.
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration
+      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
+      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
+      - org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
+  ai:
+    model:
+      chat: none
+
+app:
+  eval:
+    enabled: false
+  payment:
+    webhook-secret: test-webhook-secret-placeholder
+  jwt:
+    secret: test-jwt-secret-placeholder-at-least-32-bytes

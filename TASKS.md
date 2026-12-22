@@ -27,11 +27,11 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Verify PostgreSQL and Redis start locally.
 
 ### 2. Spring Boot application
-- [ ] Create the Spring Boot 4.2.1 application.
-- [ ] Create the eight required top-level packages from `AGENTS.md`.
-- [ ] Add dependencies: WebMVC, Validation, Security, Data JPA, Redis, Actuator, Flyway, PostgreSQL driver, springdoc 3.2.1, JJWT including `jjwt-gson`, and test dependencies.
-- [ ] Add Spring AI 2.1.1 dependency behind the Day 4 integration task; do not configure Gemini yet.
-- [ ] Configure application profiles and environment-based properties.
+- [x] Create the Spring Boot 4.2.1 application.
+- [x] Create the eight required top-level packages from `AGENTS.md`.
+- [x] Add dependencies: WebMVC, Validation, Security, Data JPA, Redis, Actuator, Flyway, PostgreSQL driver, springdoc 3.2.1, JJWT including `jjwt-gson`, and test dependencies.
+- [x] Add Spring AI 2.1.1 dependency behind the Day 4 integration task; do not configure Gemini yet.
+- [x] Configure application profiles and environment-based properties.
 - [ ] Configure `/docs` Swagger UI path.
 - [ ] Add a health endpoint and verify application startup.
 
