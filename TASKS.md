@@ -56,13 +56,13 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Add tests for role and ownership restrictions.
 
 ### 5. Evaluation hook
-- [ ] Implement `POST /api/eval/actors` behind `ENABLE_EVAL_HOOKS`.
-- [ ] Match the exact request and response contract in `CONTRACT.md`.
-- [ ] Accept `lat`/`latitude` and `lng`/`lon`/`longitude` in the `near` DTO.
-- [ ] Create requested actors in PostgreSQL.
-- [ ] Generate signed JWTs for each returned actor.
-- [ ] Seed rider GEO members, latest-location hashes, and 60-second online TTL keys in Redis.
-- [ ] Create restaurants near the supplied coordinate with coordinate jitter.
+- [x] Implement `POST /api/eval/actors` behind `ENABLE_EVAL_HOOKS`.
+- [x] Match the exact request and response contract in `CONTRACT.md`.
+- [x] Accept `lat`/`latitude` and `lng`/`lon`/`longitude` in the `near` DTO.
+- [x] Create requested actors in PostgreSQL.
+- [x] Generate signed JWTs for each returned actor.
+- [x] Seed rider GEO members, latest-location hashes, and 60-second online TTL keys in Redis.
+- [x] Create restaurants near the supplied coordinate with coordinate jitter.
 - [ ] Test that dispatch discovery can find seeded riders before any explicit location ping.
 - [ ] Verify `/docs` exposes the implemented endpoints.
 
