@@ -73,12 +73,12 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 ## Day 2 — Order lifecycle, idempotency and payment webhook
 
 ### 1. Order creation and retrieval
-- [ ] Implement order request/response DTOs and validation.
-- [ ] Implement `POST /api/orders` for authenticated customers.
-- [ ] Calculate totals server-side from validated menu/item data.
-- [ ] Implement atomic idempotency claim with `INSERT ... ON CONFLICT DO NOTHING`.
-- [ ] Compare canonical request hashes for reused keys.
-- [ ] Return the original order for same-key/same-payload retries.
+- [x] Implement order request/response DTOs and validation.
+- [x] Implement `POST /api/orders` for authenticated customers.
+- [x] Calculate totals server-side from validated menu/item data.
+- [x] Implement atomic idempotency claim with `INSERT ... ON CONFLICT DO NOTHING`.
+- [x] Compare canonical request hashes for reused keys.
+- [x] Return the original order for same-key/same-payload retries.
 - [ ] Return `409` for same-key/different-payload requests.
 - [ ] Implement `GET /api/orders/{id}` with ownership/role checks.
 - [ ] Ensure order JSON always contains `id`, `status`, and `total`.

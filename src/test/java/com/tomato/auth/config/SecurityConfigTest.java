@@ -95,12 +95,12 @@ class SecurityConfigTest {
         String customerToken = jwtService.generateToken(UUID.randomUUID(), Role.CUSTOMER);
         String riderToken = jwtService.generateToken(UUID.randomUUID(), Role.RIDER);
 
-        // Controllers are not registered yet, so passing security returns 404 (not 401/403).
+        // POST /api/orders is now mapped; missing Idempotency-Key/body yields 400 (not 401/403).
         mockMvc.perform(post("/api/orders")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + customerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/api/riders/RIDER-1/offers")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + riderToken))

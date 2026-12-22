@@ -42,9 +42,9 @@ class RoleAndOwnershipAuthorizationTest {
         String rider = "Bearer " + jwtService.generateToken(UUID.randomUUID(), Role.RIDER);
         String admin = "Bearer " + jwtService.generateToken(UUID.randomUUID(), Role.ADMIN);
 
-        // POST /api/orders -> CUSTOMER only
+        // POST /api/orders -> CUSTOMER only (empty payload fails validation with 400 after passing security)
         mockMvc.perform(post("/api/orders").header(HttpHeaders.AUTHORIZATION, customer)
-                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNotFound());
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/orders").header(HttpHeaders.AUTHORIZATION, restaurant)
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
         mockMvc.perform(post("/api/orders").header(HttpHeaders.AUTHORIZATION, rider)

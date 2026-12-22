@@ -4,6 +4,9 @@ import com.tomato.actor.repository.CustomerRepository;
 import com.tomato.actor.repository.RestaurantRepository;
 import com.tomato.actor.repository.RiderRepository;
 import com.tomato.auth.repository.UserRepository;
+import com.tomato.order.repository.IdempotencyKeyRepository;
+import com.tomato.order.repository.OrderEventRepository;
+import com.tomato.order.repository.OrderRepository;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -42,5 +45,23 @@ public class TestJpaStubConfig {
     @ConditionalOnMissingBean(RiderRepository.class)
     RiderRepository riderRepositoryStub() {
         return mock(RiderRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(OrderRepository.class)
+    OrderRepository orderRepositoryStub() {
+        return mock(OrderRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(OrderEventRepository.class)
+    OrderEventRepository orderEventRepositoryStub() {
+        return mock(OrderEventRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(IdempotencyKeyRepository.class)
+    IdempotencyKeyRepository idempotencyKeyRepositoryStub() {
+        return mock(IdempotencyKeyRepository.class);
     }
 }
