@@ -51,9 +51,9 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Implement JWT creation with subject and role claims.
 - [x] Implement one `OncePerRequestFilter` for JWT authentication.
 - [x] Configure role-based route authorization.
-- [ ] Add actor creation/service logic for customer, restaurant, rider, and admin.
-- [ ] Add tests for missing, invalid, expired, and valid JWTs.
-- [ ] Add tests for role and ownership restrictions.
+- [x] Add actor creation/service logic for customer, restaurant, rider, and admin.
+- [x] Add tests for missing, invalid, expired, and valid JWTs.
+- [x] Add tests for role and ownership restrictions.
 
 ### 5. Evaluation hook
 - [ ] Implement `POST /api/eval/actors` behind `ENABLE_EVAL_HOOKS`.

@@ -1,5 +1,8 @@
 package com.tomato;
 
+import com.tomato.actor.repository.CustomerRepository;
+import com.tomato.actor.repository.RestaurantRepository;
+import com.tomato.actor.repository.RiderRepository;
 import com.tomato.auth.repository.UserRepository;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -21,5 +24,23 @@ public class TestJpaStubConfig {
     @ConditionalOnMissingBean(UserRepository.class)
     UserRepository userRepositoryStub() {
         return mock(UserRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(CustomerRepository.class)
+    CustomerRepository customerRepositoryStub() {
+        return mock(CustomerRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(RestaurantRepository.class)
+    RestaurantRepository restaurantRepositoryStub() {
+        return mock(RestaurantRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(RiderRepository.class)
+    RiderRepository riderRepositoryStub() {
+        return mock(RiderRepository.class);
     }
 }
