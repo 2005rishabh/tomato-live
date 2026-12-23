@@ -10,6 +10,8 @@ import com.tomato.auth.entity.Role;
 import com.tomato.auth.jwt.JwtPrincipal;
 import com.tomato.auth.service.AuthorizationService;
 import com.tomato.common.exception.ApiException;
+import com.tomato.dispatch.outbox.OutboxService;
+import com.tomato.dispatch.service.OrderReadyDispatchHandler;
 import com.tomato.order.dto.CreateOrderItemRequest;
 import com.tomato.order.dto.CreateOrderRequest;
 import com.tomato.order.dto.OrderResponse;
@@ -53,6 +55,7 @@ class OrderServiceTest {
     private CustomerRepository customerRepository;
     private RestaurantRepository restaurantRepository;
     private RiderRepository riderRepository;
+    private OutboxService outboxService;
     private OrderService orderService;
 
     @BeforeEach
@@ -63,6 +66,7 @@ class OrderServiceTest {
         customerRepository = mock(CustomerRepository.class);
         restaurantRepository = mock(RestaurantRepository.class);
         riderRepository = mock(RiderRepository.class);
+        outboxService = mock(OutboxService.class);
         orderService = new OrderService(
                 orderRepository,
                 orderEventRepository,
@@ -73,7 +77,8 @@ class OrderServiceTest {
                 new AuthorizationService(),
                 new MenuPricingService(),
                 new OrderRequestHasher(),
-                new OrderStateMachine()
+                new OrderStateMachine(),
+                outboxService
         );
 
         when(idempotencyKeyRepository.claim(
@@ -343,8 +348,10 @@ class OrderServiceTest {
                 .thenReturn(Optional.of(new CustomerEntity(customerId, customerUserId, "Alice", now)));
         when(restaurantRepository.findById(restaurantId))
                 .thenReturn(Optional.of(new RestaurantEntity(restaurantId, restaurantUserId, "Rest", 28.45, 77.02, now)));
-        when(riderRepository.findById(riderId))
-                .thenReturn(Optional.of(new RiderEntity(riderId, riderUserId, 2, 1, now)));
+        RiderEntity riderEntity = new RiderEntity(riderId, riderUserId, 2, 1, now);
+        when(riderRepository.findById(riderId)).thenReturn(Optional.of(riderEntity));
+        when(riderRepository.findByIdForUpdate(riderId)).thenReturn(Optional.of(riderEntity));
+        when(riderRepository.save(any(RiderEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         JwtPrincipal restaurant = new JwtPrincipal(restaurantUserId, Role.RESTAURANT);
         JwtPrincipal rider = new JwtPrincipal(riderUserId, Role.RIDER);
@@ -353,10 +360,17 @@ class OrderServiceTest {
                 .isEqualTo(OrderStatus.ACCEPTED);
         assertThat(orderService.updateOrderStatus(restaurant, orderId, OrderStatus.READY).status())
                 .isEqualTo(OrderStatus.READY);
+        verify(outboxService).enqueue(
+                org.mockito.ArgumentMatchers.eq(OrderReadyDispatchHandler.EVENT_TYPE_ORDER_READY),
+                org.mockito.ArgumentMatchers.eq(orderId),
+                anyString()
+        );
         assertThat(orderService.updateOrderStatus(rider, orderId, OrderStatus.PICKED_UP).status())
                 .isEqualTo(OrderStatus.PICKED_UP);
         assertThat(orderService.updateOrderStatus(rider, orderId, OrderStatus.DELIVERED).status())
                 .isEqualTo(OrderStatus.DELIVERED);
+        assertThat(riderEntity.getActiveOrders()).isZero();
+        assertThat(order.isCapacityReleased()).isTrue();
 
         // Skipping ahead or regressing after terminal state must fail with 409 Conflict.
         assertThatThrownBy(() -> orderService.updateOrderStatus(restaurant, orderId, OrderStatus.READY))
@@ -620,5 +634,56 @@ class OrderServiceTest {
 
         verify(orderRepository, times(1)).save(order);
         verify(orderEventRepository, times(1)).save(any(OrderEventEntity.class));
+    }
+
+    @Test
+    void releasesRiderCapacityExactlyOnceOnDeliveredAndReadyCancelledWithOrderThenRiderLockOrder() {
+        UUID customerId = UUID.randomUUID();
+        UUID restaurantId = UUID.randomUUID();
+        UUID restaurantUserId = UUID.randomUUID();
+        UUID riderId = UUID.randomUUID();
+        UUID riderUserId = UUID.randomUUID();
+        Instant now = Instant.parse("2026-12-23T00:00:00Z");
+
+        RiderEntity rider = new RiderEntity(riderId, riderUserId, 2, 2, now);
+        when(customerRepository.findById(customerId))
+                .thenReturn(Optional.of(new CustomerEntity(customerId, UUID.randomUUID(), "Alice", now)));
+        when(restaurantRepository.findById(restaurantId))
+                .thenReturn(Optional.of(new RestaurantEntity(restaurantId, restaurantUserId, "Rest", 28.45, 77.02, now)));
+        when(riderRepository.findById(riderId)).thenReturn(Optional.of(rider));
+        when(riderRepository.findByIdForUpdate(riderId)).thenReturn(Optional.of(rider));
+        when(riderRepository.save(any(RiderEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // 1. Assigned PICKED_UP -> DELIVERED decrements once; repeated DELIVERED is a no-op.
+        OrderEntity deliveredOrder = new OrderEntity(
+                UUID.randomUUID(), customerId, restaurantId, OrderStatus.PICKED_UP, PaymentStatus.PAID,
+                new BigDecimal("300.00"), new BigDecimal("50.00"), new BigDecimal("350.00"), now);
+        deliveredOrder.assignRider(riderId, now);
+        when(orderRepository.findByIdForUpdate(deliveredOrder.getId())).thenReturn(Optional.of(deliveredOrder));
+
+        JwtPrincipal riderPrincipal = new JwtPrincipal(riderUserId, Role.RIDER);
+        orderService.updateOrderStatus(riderPrincipal, deliveredOrder.getId(), OrderStatus.DELIVERED);
+        orderService.updateOrderStatus(riderPrincipal, deliveredOrder.getId(), OrderStatus.DELIVERED);
+
+        assertThat(rider.getActiveOrders()).isEqualTo(1);
+        assertThat(deliveredOrder.isCapacityReleased()).isTrue();
+        InOrder lockOrder = inOrder(orderRepository, riderRepository);
+        lockOrder.verify(orderRepository).findByIdForUpdate(deliveredOrder.getId());
+        lockOrder.verify(riderRepository).findByIdForUpdate(riderId);
+
+        // 2. Assigned READY -> CANCELLED decrements once; repeated CANCELLED is a no-op.
+        OrderEntity cancelledOrder = new OrderEntity(
+                UUID.randomUUID(), customerId, restaurantId, OrderStatus.READY, PaymentStatus.PAID,
+                new BigDecimal("300.00"), new BigDecimal("50.00"), new BigDecimal("350.00"), now);
+        cancelledOrder.assignRider(riderId, now);
+        when(orderRepository.findByIdForUpdate(cancelledOrder.getId())).thenReturn(Optional.of(cancelledOrder));
+
+        JwtPrincipal restaurantPrincipal = new JwtPrincipal(restaurantUserId, Role.RESTAURANT);
+        orderService.updateOrderStatus(restaurantPrincipal, cancelledOrder.getId(), OrderStatus.CANCELLED);
+        orderService.updateOrderStatus(restaurantPrincipal, cancelledOrder.getId(), OrderStatus.CANCELLED);
+
+        assertThat(rider.getActiveOrders()).isZero();
+        assertThat(cancelledOrder.isCapacityReleased()).isTrue();
+        verify(riderRepository, times(2)).save(rider);
     }
 }

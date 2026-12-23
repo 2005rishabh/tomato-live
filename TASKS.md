@@ -95,24 +95,24 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Ensure repeated status requests do not duplicate side effects.
 
 ### 3. Payment webhook
-- [ ] Implement webhook endpoint that receives raw request bytes.
-- [ ] Parse `X-Signature` timestamp and v1 signature.
-- [ ] Compute HMAC-SHA256 over `<timestamp>.<raw-body>`.
-- [ ] Compare signatures with a constant-time comparison.
-- [ ] Reject malformed signatures and stale timestamps.
-- [ ] Validate event type, order ID, and exact amount.
-- [ ] Insert webhook event ID under a unique constraint.
-- [ ] Process successful payment exactly once.
-- [ ] Make duplicate valid webhook deliveries return success without reprocessing.
-- [ ] Add tests for valid, forged, stale, malformed, duplicate, wrong-amount, and unknown-order events.
+- [x] Implement webhook endpoint that receives raw request bytes.
+- [x] Parse `X-Signature` timestamp and v1 signature.
+- [x] Compute HMAC-SHA256 over `<timestamp>.<raw-body>`.
+- [x] Compare signatures with a constant-time comparison.
+- [x] Reject malformed signatures and stale timestamps.
+- [x] Validate event type, order ID, and exact amount.
+- [x] Insert webhook event ID under a unique constraint.
+- [x] Process successful payment exactly once.
+- [x] Make duplicate valid webhook deliveries return success without reprocessing.
+- [x] Add tests for valid, forged, stale, malformed, duplicate, wrong-amount, and unknown-order events.
 
 ### 4. Transactional outbox foundation
-- [ ] Add outbox repository claim query using `FOR UPDATE SKIP LOCKED`.
-- [ ] Atomically update claimed rows to `PROCESSING` and return them.
-- [ ] Add lease expiry, attempts, `available_at`, and error metadata.
-- [ ] Add expired-lease recovery.
-- [ ] Add after-commit worker wake-up plus 200–300 ms polling safety net.
-- [ ] Add tests for two workers claiming disjoint batches.
+- [x] Add outbox repository claim query using `FOR UPDATE SKIP LOCKED`.
+- [x] Atomically update claimed rows to `PROCESSING` and return them.
+- [x] Add lease expiry, attempts, `available_at`, and error metadata.
+- [x] Add expired-lease recovery.
+- [x] Add after-commit worker wake-up plus 200–300 ms polling safety net.
+- [x] Add tests for two workers claiming disjoint batches.
 
 **Day 2 exit gate:** order creation is idempotent under concurrency; state machine and payment webhook pass integration tests; outbox claim/recovery works.
 
@@ -121,52 +121,52 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 ## Day 3 — Rider location, dispatch and concurrency safety
 
 ### 1. Location ingestion
-- [ ] Implement `POST /api/riders/{id}/location`.
-- [ ] Enforce rider identity and coordinate bounds.
-- [ ] Accept all coordinate aliases from `CONTRACT.md`.
-- [ ] Write rider position to Redis GEO.
-- [ ] Write latest coordinates and timestamp to a Redis hash.
-- [ ] Refresh rider online key with 60-second TTL.
-- [ ] Publish location changes for active assigned orders.
-- [ ] Exclude expired online keys from candidate riders.
-- [ ] Add tests for location update, alias parsing, invalid coordinates, and offline expiry.
+- [x] Implement `POST /api/riders/{id}/location`.
+- [x] Enforce rider identity and coordinate bounds.
+- [x] Accept all coordinate aliases from `CONTRACT.md`.
+- [x] Write rider position to Redis GEO.
+- [x] Write latest coordinates and timestamp to a Redis hash.
+- [x] Refresh rider online key with 60-second TTL.
+- [x] Publish location changes for active assigned orders.
+- [x] Exclude expired online keys from candidate riders.
+- [x] Add tests for location update, alias parsing, invalid coordinates, and offline expiry.
 
 ### 2. Rider discovery
-- [ ] Implement Redis GEO radius search.
-- [ ] Expand search radius using configured limits.
-- [ ] Filter offline riders and riders at capacity.
-- [ ] Prefer riders not previously offered this order.
-- [ ] Re-offer previously tried riders only when no untried eligible candidate remains.
-- [ ] Keep offer history; do not add permanent `(order_id, rider_id)` uniqueness.
-- [ ] Add partial unique index for simultaneous pending offers only.
+- [x] Implement Redis GEO radius search.
+- [x] Expand search radius using configured limits.
+- [x] Filter offline riders and riders at capacity.
+- [x] Prefer riders not previously offered this order.
+- [x] Re-offer previously tried riders only when no untried eligible candidate remains.
+- [x] Keep offer history; do not add permanent `(order_id, rider_id)` uniqueness.
+- [x] Add partial unique index for simultaneous pending offers only.
 
 ### 3. Dispatch worker and offer lifecycle
-- [ ] Consume claimed outbox dispatch events.
-- [ ] Make dispatch event handling idempotent.
-- [ ] Create one pending offer with a 30-second expiry.
-- [ ] Implement timeout processing and next-rider selection.
-- [ ] Recover timed-out or abandoned dispatch work.
-- [ ] Implement `GET /api/riders/{id}/offers` with exact `offer_id` and `order_id` keys.
-- [ ] Add tests for no riders, offline riders, full riders, timeout, and retry.
+- [x] Consume claimed outbox dispatch events.
+- [x] Make dispatch event handling idempotent.
+- [x] Create one pending offer with a 30-second expiry.
+- [x] Implement timeout processing and next-rider selection.
+- [x] Recover timed-out or abandoned dispatch work.
+- [x] Implement `GET /api/riders/{id}/offers` with exact `offer_id` and `order_id` keys.
+- [x] Add tests for no riders, offline riders, full riders, timeout, and retry.
 
 ### 4. Atomic offer acceptance
-- [ ] Implement `POST /api/riders/{id}/offers/{offerId}/accept`.
-- [ ] Lock order row first, then rider row. Never reverse this order.
-- [ ] Check offer ownership, pending status, and expiry inside the transaction.
-- [ ] Check order is READY and unassigned.
-- [ ] Check rider is online and below capacity.
-- [ ] Assign rider, accept offer, and increment `active_orders` atomically.
-- [ ] Reject late acceptance with `409`, even if timeout worker has not run.
-- [ ] Add database constraint/conditional update to prevent duplicate assignment.
-- [ ] Add race test where two riders accept the same order concurrently.
-- [ ] Add race test where one rider accepts offers for multiple orders at capacity.
+- [x] Implement `POST /api/riders/{id}/offers/{offerId}/accept`.
+- [x] Lock order row first, then rider row. Never reverse this order.
+- [x] Check offer ownership, pending status, and expiry inside the transaction.
+- [x] Check order is READY and unassigned.
+- [x] Check rider is online and below capacity.
+- [x] Assign rider, accept offer, and increment `active_orders` atomically.
+- [x] Reject late acceptance with `409`, even if timeout worker has not run.
+- [x] Add database constraint/conditional update to prevent duplicate assignment.
+- [x] Add race test where two riders accept the same order concurrently.
+- [x] Add race test where one rider accepts offers for multiple orders at capacity.
 
 ### 5. Capacity release
-- [ ] Decrement `active_orders` once when an assigned order reaches `DELIVERED`.
-- [ ] Decrement `active_orders` once for an eligible cancellation after assignment.
-- [ ] Make release idempotent using a persisted assignment/capacity-release marker or equivalent guarded transition.
-- [ ] Lock order first, then rider when both locks are required.
-- [ ] Add tests for duplicate delivery/cancellation requests and concurrent release.
+- [x] Decrement `active_orders` once when an assigned order reaches `DELIVERED`.
+- [x] Decrement `active_orders` once for an eligible cancellation after assignment.
+- [x] Make release idempotent using a persisted assignment/capacity-release marker or equivalent guarded transition.
+- [x] Lock order first, then rider when both locks are required.
+- [x] Add tests for duplicate delivery/cancellation requests and concurrent release.
 
 **Day 3 exit gate:** location ingestion and discovery work; dispatch is asynchronous; no double assignment; capacity never exceeds limit and is released exactly once.
 

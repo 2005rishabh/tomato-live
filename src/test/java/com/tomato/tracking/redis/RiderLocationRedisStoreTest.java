@@ -7,12 +7,20 @@ import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.geo.Circle;
+import org.springframework.data.geo.Distance;
+import org.springframework.data.geo.GeoResult;
+import org.springframework.data.geo.GeoResults;
+import org.springframework.data.geo.Metrics;
 import org.springframework.data.geo.Point;
+import org.springframework.data.redis.connection.RedisGeoCommands.GeoLocation;
+import org.springframework.data.redis.connection.RedisGeoCommands.GeoRadiusCommandArgs;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.GeoOperations;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import java.util.List;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -70,6 +78,31 @@ class RiderLocationRedisStoreTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new RiderLocationRedisStore(redisTemplate, 0))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void excludesRidersWithExpiredOnlineKeyFromNearbyCandidates() {
+        StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
+        GeoOperations<String, String> geoOps = mock(GeoOperations.class);
+        when(redisTemplate.opsForGeo()).thenReturn(geoOps);
+
+        GeoResults<GeoLocation<String>> geoResults = new GeoResults<>(List.of(
+                new GeoResult<>(new GeoLocation<>("RIDER-ONLINE", new Point(77.02, 28.45)),
+                        new Distance(0.5, Metrics.KILOMETERS)),
+                new GeoResult<>(new GeoLocation<>("RIDER-OFFLINE", new Point(77.02, 28.45)),
+                        new Distance(0.8, Metrics.KILOMETERS))
+        ));
+        when(geoOps.radius(eq("riders:geo"), org.mockito.ArgumentMatchers.any(Circle.class),
+                org.mockito.ArgumentMatchers.any(GeoRadiusCommandArgs.class)))
+                .thenReturn(geoResults);
+        when(redisTemplate.hasKey("rider:online:RIDER-ONLINE")).thenReturn(true);
+        when(redisTemplate.hasKey("rider:online:RIDER-OFFLINE")).thenReturn(false);
+
+        RiderLocationRedisStore store = new RiderLocationRedisStore(redisTemplate, 60);
+
+        assertThat(store.findNearbyOnlineRiders(28.45, 77.02, 3.0))
+                .containsExactly("RIDER-ONLINE");
     }
 
     @Nested

@@ -63,4 +63,18 @@ public class RiderEntity {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    public void incrementActiveOrders() {
+        if (this.activeOrders >= this.capacity) {
+            throw new IllegalStateException("Rider is already at capacity: " + this.id);
+        }
+        this.activeOrders++;
+    }
+
+    public void decrementActiveOrders() {
+        if (this.activeOrders <= 0) {
+            throw new IllegalStateException("Rider active_orders is already zero: " + this.id);
+        }
+        this.activeOrders--;
+    }
 }

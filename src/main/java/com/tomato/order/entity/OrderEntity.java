@@ -141,4 +141,31 @@ public class OrderEntity {
         this.status = Objects.requireNonNull(newStatus, "newStatus must not be null");
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
     }
+
+    public void markPaid(Instant updatedAt) {
+        this.paymentStatus = PaymentStatus.PAID;
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+    }
+
+    public void assignRider(UUID riderId, Instant updatedAt) {
+        Objects.requireNonNull(riderId, "riderId must not be null");
+        if (this.riderId != null) {
+            throw new IllegalStateException("Order already has an assigned rider: " + this.id);
+        }
+        this.riderId = riderId;
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+    }
+
+    /**
+     * Marks rider capacity as released for this order. Returns {@code true} only on the
+     * first transition from {@code false} to {@code true}, ensuring exact-once release.
+     */
+    public boolean markCapacityReleased(Instant updatedAt) {
+        if (this.capacityReleased) {
+            return false;
+        }
+        this.capacityReleased = true;
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+        return true;
+    }
 }

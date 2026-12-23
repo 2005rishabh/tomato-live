@@ -104,6 +104,6 @@ class SecurityConfigTest {
 
         mockMvc.perform(get("/api/riders/RIDER-1/offers")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + riderToken))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isBadRequest());
     }
 }

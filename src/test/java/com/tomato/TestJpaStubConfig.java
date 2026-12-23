@@ -4,9 +4,14 @@ import com.tomato.actor.repository.CustomerRepository;
 import com.tomato.actor.repository.RestaurantRepository;
 import com.tomato.actor.repository.RiderRepository;
 import com.tomato.auth.repository.UserRepository;
+import com.tomato.dispatch.offer.DispatchAttemptRepository;
+import com.tomato.dispatch.offer.RiderOfferRepository;
+import com.tomato.dispatch.outbox.OutboxEventRepository;
 import com.tomato.order.repository.IdempotencyKeyRepository;
 import com.tomato.order.repository.OrderEventRepository;
 import com.tomato.order.repository.OrderRepository;
+import com.tomato.payment.repository.PaymentRepository;
+import com.tomato.payment.repository.WebhookEventRepository;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -63,5 +68,35 @@ public class TestJpaStubConfig {
     @ConditionalOnMissingBean(IdempotencyKeyRepository.class)
     IdempotencyKeyRepository idempotencyKeyRepositoryStub() {
         return mock(IdempotencyKeyRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(PaymentRepository.class)
+    PaymentRepository paymentRepositoryStub() {
+        return mock(PaymentRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(WebhookEventRepository.class)
+    WebhookEventRepository webhookEventRepositoryStub() {
+        return mock(WebhookEventRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(OutboxEventRepository.class)
+    OutboxEventRepository outboxEventRepositoryStub() {
+        return mock(OutboxEventRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(RiderOfferRepository.class)
+    RiderOfferRepository riderOfferRepositoryStub() {
+        return mock(RiderOfferRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(DispatchAttemptRepository.class)
+    DispatchAttemptRepository dispatchAttemptRepositoryStub() {
+        return mock(DispatchAttemptRepository.class);
     }
 }

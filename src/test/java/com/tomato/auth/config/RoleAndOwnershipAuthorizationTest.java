@@ -62,15 +62,15 @@ class RoleAndOwnershipAuthorizationTest {
         mockMvc.perform(post("/api/support/ask").header(HttpHeaders.AUTHORIZATION, admin)
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
 
-        // Rider endpoints -> RIDER or ADMIN only
+        // Rider endpoints -> RIDER or ADMIN only (non-UUID path IDs return 400 after passing security)
         for (String path : new String[]{
                 "/api/riders/RIDER-1/location",
                 "/api/riders/RIDER-1/offers/OFFER-1/accept"
         }) {
             mockMvc.perform(post(path).header(HttpHeaders.AUTHORIZATION, rider)
-                    .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNotFound());
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
             mockMvc.perform(post(path).header(HttpHeaders.AUTHORIZATION, admin)
-                    .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNotFound());
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
             mockMvc.perform(post(path).header(HttpHeaders.AUTHORIZATION, customer)
                     .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
             mockMvc.perform(post(path).header(HttpHeaders.AUTHORIZATION, restaurant)
@@ -78,9 +78,9 @@ class RoleAndOwnershipAuthorizationTest {
         }
 
         mockMvc.perform(get("/api/riders/RIDER-1/offers").header(HttpHeaders.AUTHORIZATION, rider))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/riders/RIDER-1/offers").header(HttpHeaders.AUTHORIZATION, admin))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/riders/RIDER-1/offers").header(HttpHeaders.AUTHORIZATION, customer))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/riders/RIDER-1/offers").header(HttpHeaders.AUTHORIZATION, restaurant))

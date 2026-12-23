@@ -10,6 +10,8 @@ import com.tomato.auth.entity.Role;
 import com.tomato.auth.jwt.JwtPrincipal;
 import com.tomato.auth.service.AuthorizationService;
 import com.tomato.common.exception.ApiException;
+import com.tomato.dispatch.outbox.OutboxService;
+import com.tomato.dispatch.service.OrderReadyDispatchHandler;
 import com.tomato.order.dto.CreateOrderRequest;
 import com.tomato.order.dto.OrderResponse;
 import com.tomato.order.entity.IdempotencyKeyEntity;
@@ -42,6 +44,7 @@ public class OrderService {
     private final MenuPricingService menuPricingService;
     private final OrderRequestHasher orderRequestHasher;
     private final OrderStateMachine orderStateMachine;
+    private final OutboxService outboxService;
 
     public OrderService(
             OrderRepository orderRepository,
@@ -53,7 +56,8 @@ public class OrderService {
             AuthorizationService authorizationService,
             MenuPricingService menuPricingService,
             OrderRequestHasher orderRequestHasher,
-            OrderStateMachine orderStateMachine
+            OrderStateMachine orderStateMachine,
+            OutboxService outboxService
     ) {
         this.orderRepository = orderRepository;
         this.orderEventRepository = orderEventRepository;
@@ -65,6 +69,7 @@ public class OrderService {
         this.menuPricingService = menuPricingService;
         this.orderRequestHasher = orderRequestHasher;
         this.orderStateMachine = orderStateMachine;
+        this.outboxService = outboxService;
     }
 
     @Transactional
@@ -169,6 +174,20 @@ public class OrderService {
 
         Instant now = Instant.now();
         order.transitionTo(targetStatus, now);
+
+        // Lock order -> rider invariant: order row is already locked above; lock rider second
+        // only when releasing capacity on DELIVERED or eligible READY -> CANCELLED.
+        if (order.getRiderId() != null
+                && orderStateMachine.requiresRiderCapacityRelease(previousStatus, targetStatus)
+                && order.markCapacityReleased(now)) {
+            RiderEntity rider = riderRepository.findByIdForUpdate(order.getRiderId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Assigned rider not found"));
+            if (rider.getActiveOrders() > 0) {
+                rider.decrementActiveOrders();
+                riderRepository.save(rider);
+            }
+        }
+
         OrderEntity savedOrder = orderRepository.save(order);
 
         orderEventRepository.save(new OrderEventEntity(
@@ -179,6 +198,14 @@ public class OrderService {
                 principal.userId(),
                 now
         ));
+
+        if (previousStatus == OrderStatus.ACCEPTED && targetStatus == OrderStatus.READY) {
+            outboxService.enqueue(
+                    OrderReadyDispatchHandler.EVENT_TYPE_ORDER_READY,
+                    savedOrder.getId(),
+                    "{\"order_id\":\"" + savedOrder.getId() + "\"}"
+            );
+        }
 
         return toResponse(savedOrder);
     }

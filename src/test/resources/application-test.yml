@@ -14,6 +14,9 @@ spring:
 app:
   eval:
     enabled: false
+  dispatch:
+    worker:
+      enabled: false
   payment:
     webhook-secret: test-webhook-secret-placeholder
   jwt:
