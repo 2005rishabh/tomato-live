@@ -19,6 +19,7 @@ import com.tomato.order.repository.IdempotencyKeyRepository;
 import com.tomato.order.repository.OrderEventRepository;
 import com.tomato.order.repository.OrderRepository;
 import com.tomato.order.service.MenuPricingService.OrderPricing;
+import com.tomato.order.state.OrderStateMachine;
 import com.tomato.order.state.OrderStatus;
 import com.tomato.order.state.PaymentStatus;
 import java.time.Instant;
@@ -40,6 +41,7 @@ public class OrderService {
     private final AuthorizationService authorizationService;
     private final MenuPricingService menuPricingService;
     private final OrderRequestHasher orderRequestHasher;
+    private final OrderStateMachine orderStateMachine;
 
     public OrderService(
             OrderRepository orderRepository,
@@ -50,7 +52,8 @@ public class OrderService {
             RiderRepository riderRepository,
             AuthorizationService authorizationService,
             MenuPricingService menuPricingService,
-            OrderRequestHasher orderRequestHasher
+            OrderRequestHasher orderRequestHasher,
+            OrderStateMachine orderStateMachine
     ) {
         this.orderRepository = orderRepository;
         this.orderEventRepository = orderEventRepository;
@@ -61,6 +64,7 @@ public class OrderService {
         this.authorizationService = authorizationService;
         this.menuPricingService = menuPricingService;
         this.orderRequestHasher = orderRequestHasher;
+        this.orderStateMachine = orderStateMachine;
     }
 
     @Transactional
@@ -139,23 +143,63 @@ public class OrderService {
         OrderEntity order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
 
-        if (principal.role() != Role.ADMIN) {
-            UUID customerUserId = customerRepository.findById(order.getCustomerId())
-                    .map(CustomerEntity::getUserId)
-                    .orElse(null);
-            UUID restaurantUserId = restaurantRepository.findById(order.getRestaurantId())
-                    .map(RestaurantEntity::getUserId)
-                    .orElse(null);
-            UUID assignedRiderUserId = order.getRiderId() == null ? null
-                    : riderRepository.findById(order.getRiderId())
-                            .map(RiderEntity::getUserId)
-                            .orElse(null);
+        requireParticipantIfNotAdmin(principal, order);
+        return toResponse(order);
+    }
 
-            authorizationService.requireOrderParticipantOrAdmin(
-                    principal, customerUserId, restaurantUserId, assignedRiderUserId);
+    @Transactional
+    public OrderResponse updateOrderStatus(
+            JwtPrincipal principal,
+            UUID orderId,
+            OrderStatus targetStatus
+    ) {
+        // Lock order row first across all code paths (lock order: order -> rider).
+        OrderEntity order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
+
+        requireParticipantIfNotAdmin(principal, order);
+
+        OrderStatus previousStatus = order.getStatus();
+        if (orderStateMachine.isNoOp(previousStatus, targetStatus)) {
+            return toResponse(order);
         }
 
-        return toResponse(order);
+        orderStateMachine.validateTransition(
+                previousStatus, targetStatus, order.getPaymentStatus(), principal.role());
+
+        Instant now = Instant.now();
+        order.transitionTo(targetStatus, now);
+        OrderEntity savedOrder = orderRepository.save(order);
+
+        orderEventRepository.save(new OrderEventEntity(
+                UUID.randomUUID(),
+                savedOrder.getId(),
+                previousStatus,
+                targetStatus,
+                principal.userId(),
+                now
+        ));
+
+        return toResponse(savedOrder);
+    }
+
+    private void requireParticipantIfNotAdmin(JwtPrincipal principal, OrderEntity order) {
+        if (principal.role() == Role.ADMIN) {
+            return;
+        }
+        UUID customerUserId = customerRepository.findById(order.getCustomerId())
+                .map(CustomerEntity::getUserId)
+                .orElse(null);
+        UUID restaurantUserId = restaurantRepository.findById(order.getRestaurantId())
+                .map(RestaurantEntity::getUserId)
+                .orElse(null);
+        UUID assignedRiderUserId = order.getRiderId() == null ? null
+                : riderRepository.findById(order.getRiderId())
+                        .map(RiderEntity::getUserId)
+                        .orElse(null);
+
+        authorizationService.requireOrderParticipantOrAdmin(
+                principal, customerUserId, restaurantUserId, assignedRiderUserId);
     }
 
     static OrderResponse toResponse(OrderEntity order) {

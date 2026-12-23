@@ -136,4 +136,9 @@ public class OrderEntity {
     public Instant getEstimatedDeliveryAt() {
         return estimatedDeliveryAt;
     }
+
+    public void transitionTo(OrderStatus newStatus, Instant updatedAt) {
+        this.status = Objects.requireNonNull(newStatus, "newStatus must not be null");
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+    }
 }

@@ -3,6 +3,7 @@ package com.tomato.order.controller;
 import com.tomato.auth.jwt.JwtPrincipal;
 import com.tomato.order.dto.CreateOrderRequest;
 import com.tomato.order.dto.OrderResponse;
+import com.tomato.order.dto.UpdateOrderStatusRequest;
 import com.tomato.order.service.OrderService;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -43,5 +44,14 @@ public class OrderController {
             @PathVariable UUID id
     ) {
         return orderService.getOrder(principal, id);
+    }
+
+    @PostMapping("/{id}/status")
+    public OrderResponse updateOrderStatus(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateOrderStatusRequest request
+    ) {
+        return orderService.updateOrderStatus(principal, id, request.status());
     }
 }

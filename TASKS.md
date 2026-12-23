@@ -85,14 +85,14 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Add concurrent duplicate-order integration test.
 
 ### 2. State machine and order events
-- [ ] Implement explicit legal transition rules.
-- [ ] Enforce `PLACED -> ACCEPTED -> READY -> PICKED_UP -> DELIVERED`.
-- [ ] Implement documented cancellation rules.
-- [ ] Require `PAID` before `PLACED -> ACCEPTED`.
-- [ ] Persist order status changes and order events in one transaction.
-- [ ] Reject illegal transitions with `409`.
-- [ ] Add tests for every legal and illegal transition.
-- [ ] Ensure repeated status requests do not duplicate side effects.
+- [x] Implement explicit legal transition rules.
+- [x] Enforce `PLACED -> ACCEPTED -> READY -> PICKED_UP -> DELIVERED`.
+- [x] Implement documented cancellation rules.
+- [x] Require `PAID` before `PLACED -> ACCEPTED`.
+- [x] Persist order status changes and order events in one transaction.
+- [x] Reject illegal transitions with `409`.
+- [x] Add tests for every legal and illegal transition.
+- [x] Ensure repeated status requests do not duplicate side effects.
 
 ### 3. Payment webhook
 - [ ] Implement webhook endpoint that receives raw request bytes.

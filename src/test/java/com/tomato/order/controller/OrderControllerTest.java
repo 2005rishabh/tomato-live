@@ -238,4 +238,57 @@ class OrderControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
     }
+
+    @Test
+    void updatesOrderStatusAndMaps401And409Responses() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        Instant now = Instant.parse("2026-12-23T00:00:00Z");
+        String restaurantToken = jwtService.generateToken(userId, Role.RESTAURANT);
+
+        when(orderService.updateOrderStatus(
+                new JwtPrincipal(userId, Role.RESTAURANT), orderId, OrderStatus.ACCEPTED))
+                .thenReturn(new OrderResponse(
+                        orderId.toString(),
+                        OrderStatus.ACCEPTED,
+                        new BigDecimal("350.00"),
+                        "CUST-1",
+                        "REST-1",
+                        null,
+                        PaymentStatus.PAID,
+                        new BigDecimal("300.00"),
+                        new BigDecimal("50.00"),
+                        now,
+                        now
+                ));
+
+        mockMvc.perform(post("/api/orders/" + orderId + "/status")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + restaurantToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"ACCEPTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(orderId.toString()))
+                .andExpect(jsonPath("$.status").value("ACCEPTED"))
+                .andExpect(jsonPath("$.total").value(350.00));
+
+        mockMvc.perform(post("/api/orders/" + orderId + "/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"ACCEPTED\"}"))
+                .andExpect(status().isUnauthorized());
+
+        when(orderService.updateOrderStatus(
+                new JwtPrincipal(userId, Role.RESTAURANT), orderId, OrderStatus.DELIVERED))
+                .thenThrow(new ApiException(HttpStatus.CONFLICT, "Illegal order status transition: ACCEPTED -> DELIVERED"));
+
+        mockMvc.perform(post("/api/orders/" + orderId + "/status")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + restaurantToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"DELIVERED\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message").value("Illegal order status transition: ACCEPTED -> DELIVERED"))
+                .andExpect(jsonPath("$.path").value("/api/orders/" + orderId + "/status"));
+    }
 }
