@@ -3,6 +3,7 @@ package com.tomato.order.controller;
 import com.tomato.auth.entity.Role;
 import com.tomato.auth.jwt.JwtPrincipal;
 import com.tomato.auth.jwt.JwtService;
+import com.tomato.common.exception.ApiException;
 import com.tomato.order.dto.CreateOrderRequest;
 import com.tomato.order.dto.OrderResponse;
 import com.tomato.order.service.OrderService;
@@ -16,7 +17,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -93,6 +97,42 @@ class OrderControllerTest {
     }
 
     @Test
+    void returns409ErrorResponseWhenIdempotencyKeyConflictsWithDifferentPayload() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID restaurantId = UUID.randomUUID();
+        String token = jwtService.generateToken(userId, Role.CUSTOMER);
+
+        when(orderService.createOrder(
+                eq(new JwtPrincipal(userId, Role.CUSTOMER)),
+                eq("idem-conflict"),
+                any(CreateOrderRequest.class)
+        )).thenThrow(new ApiException(
+                HttpStatus.CONFLICT,
+                "Idempotency-Key was already used with a different request payload"
+        ));
+
+        mockMvc.perform(post("/api/orders")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header("Idempotency-Key", "idem-conflict")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "restaurant_id": "%s",
+                                  "items": [
+                                    { "item_id": "MARGHERITA", "quantity": 2 }
+                                  ]
+                                }
+                                """.formatted(restaurantId)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message").value(
+                        "Idempotency-Key was already used with a different request payload"))
+                .andExpect(jsonPath("$.path").value("/api/orders"));
+    }
+
+    @Test
     void rejectsMissingIdempotencyKeyAndInvalidBody() throws Exception {
         String token = jwtService.generateToken(UUID.randomUUID(), Role.CUSTOMER);
         UUID restaurantId = UUID.randomUUID();
@@ -147,5 +187,55 @@ class OrderControllerTest {
                             .content(validBody))
                     .andExpect(status().isForbidden());
         }
+    }
+
+    @Test
+    void getsOrderAndMapsUnauthorizedForbiddenAndNotFoundResponses() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        Instant now = Instant.parse("2026-12-23T00:00:00Z");
+        String token = jwtService.generateToken(userId, Role.CUSTOMER);
+
+        when(orderService.getOrder(new JwtPrincipal(userId, Role.CUSTOMER), orderId))
+                .thenReturn(new OrderResponse(
+                        orderId.toString(),
+                        OrderStatus.READY,
+                        new BigDecimal("350.00"),
+                        "CUST-1",
+                        "REST-1",
+                        null,
+                        PaymentStatus.PAID,
+                        new BigDecimal("300.00"),
+                        new BigDecimal("50.00"),
+                        now,
+                        now
+                ));
+
+        mockMvc.perform(get("/api/orders/" + orderId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(orderId.toString()))
+                .andExpect(jsonPath("$.status").value("READY"))
+                .andExpect(jsonPath("$.total").value(350.00));
+
+        mockMvc.perform(get("/api/orders/" + orderId))
+                .andExpect(status().isUnauthorized());
+
+        UUID otherUserId = UUID.randomUUID();
+        String otherToken = jwtService.generateToken(otherUserId, Role.CUSTOMER);
+        when(orderService.getOrder(new JwtPrincipal(otherUserId, Role.CUSTOMER), orderId))
+                .thenThrow(new AccessDeniedException("Caller is not authorized to access this order"));
+        mockMvc.perform(get("/api/orders/" + orderId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+
+        UUID missingId = UUID.randomUUID();
+        when(orderService.getOrder(new JwtPrincipal(userId, Role.CUSTOMER), missingId))
+                .thenThrow(new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
+        mockMvc.perform(get("/api/orders/" + missingId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
     }
 }

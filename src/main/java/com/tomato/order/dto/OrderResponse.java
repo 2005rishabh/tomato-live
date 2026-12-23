@@ -6,6 +6,7 @@ import com.tomato.order.state.PaymentStatus;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.Objects;
 
 public record OrderResponse(
         String id,
@@ -21,6 +22,11 @@ public record OrderResponse(
         @JsonProperty("updated_at") Instant updatedAt
 ) {
     public OrderResponse {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("order id must not be blank");
+        }
+        Objects.requireNonNull(status, "order status must not be null");
+        Objects.requireNonNull(total, "order total must not be null");
         total = scaleMoney(total);
         subtotal = scaleMoney(subtotal);
         deliveryFee = scaleMoney(deliveryFee);

@@ -1,9 +1,14 @@
 package com.tomato.order.service;
 
 import com.tomato.actor.entity.CustomerEntity;
+import com.tomato.actor.entity.RestaurantEntity;
+import com.tomato.actor.entity.RiderEntity;
 import com.tomato.actor.repository.CustomerRepository;
 import com.tomato.actor.repository.RestaurantRepository;
+import com.tomato.actor.repository.RiderRepository;
+import com.tomato.auth.entity.Role;
 import com.tomato.auth.jwt.JwtPrincipal;
+import com.tomato.auth.service.AuthorizationService;
 import com.tomato.common.exception.ApiException;
 import com.tomato.order.dto.CreateOrderRequest;
 import com.tomato.order.dto.OrderResponse;
@@ -31,6 +36,8 @@ public class OrderService {
     private final IdempotencyKeyRepository idempotencyKeyRepository;
     private final CustomerRepository customerRepository;
     private final RestaurantRepository restaurantRepository;
+    private final RiderRepository riderRepository;
+    private final AuthorizationService authorizationService;
     private final MenuPricingService menuPricingService;
     private final OrderRequestHasher orderRequestHasher;
 
@@ -40,6 +47,8 @@ public class OrderService {
             IdempotencyKeyRepository idempotencyKeyRepository,
             CustomerRepository customerRepository,
             RestaurantRepository restaurantRepository,
+            RiderRepository riderRepository,
+            AuthorizationService authorizationService,
             MenuPricingService menuPricingService,
             OrderRequestHasher orderRequestHasher
     ) {
@@ -48,6 +57,8 @@ public class OrderService {
         this.idempotencyKeyRepository = idempotencyKeyRepository;
         this.customerRepository = customerRepository;
         this.restaurantRepository = restaurantRepository;
+        this.riderRepository = riderRepository;
+        this.authorizationService = authorizationService;
         this.menuPricingService = menuPricingService;
         this.orderRequestHasher = orderRequestHasher;
     }
@@ -121,6 +132,30 @@ public class OrderService {
         ));
 
         return toResponse(savedOrder);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse getOrder(JwtPrincipal principal, UUID orderId) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
+
+        if (principal.role() != Role.ADMIN) {
+            UUID customerUserId = customerRepository.findById(order.getCustomerId())
+                    .map(CustomerEntity::getUserId)
+                    .orElse(null);
+            UUID restaurantUserId = restaurantRepository.findById(order.getRestaurantId())
+                    .map(RestaurantEntity::getUserId)
+                    .orElse(null);
+            UUID assignedRiderUserId = order.getRiderId() == null ? null
+                    : riderRepository.findById(order.getRiderId())
+                            .map(RiderEntity::getUserId)
+                            .orElse(null);
+
+            authorizationService.requireOrderParticipantOrAdmin(
+                    principal, customerUserId, restaurantUserId, assignedRiderUserId);
+        }
+
+        return toResponse(order);
     }
 
     static OrderResponse toResponse(OrderEntity order) {

@@ -79,10 +79,10 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Implement atomic idempotency claim with `INSERT ... ON CONFLICT DO NOTHING`.
 - [x] Compare canonical request hashes for reused keys.
 - [x] Return the original order for same-key/same-payload retries.
-- [ ] Return `409` for same-key/different-payload requests.
-- [ ] Implement `GET /api/orders/{id}` with ownership/role checks.
-- [ ] Ensure order JSON always contains `id`, `status`, and `total`.
-- [ ] Add concurrent duplicate-order integration test.
+- [x] Return `409` for same-key/different-payload requests.
+- [x] Implement `GET /api/orders/{id}` with ownership/role checks.
+- [x] Ensure order JSON always contains `id`, `status`, and `total`.
+- [x] Add concurrent duplicate-order integration test.
 
 ### 2. State machine and order events
 - [ ] Implement explicit legal transition rules.

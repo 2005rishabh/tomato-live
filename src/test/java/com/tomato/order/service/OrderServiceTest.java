@@ -1,10 +1,14 @@
 package com.tomato.order.service;
 
 import com.tomato.actor.entity.CustomerEntity;
+import com.tomato.actor.entity.RestaurantEntity;
+import com.tomato.actor.entity.RiderEntity;
 import com.tomato.actor.repository.CustomerRepository;
 import com.tomato.actor.repository.RestaurantRepository;
+import com.tomato.actor.repository.RiderRepository;
 import com.tomato.auth.entity.Role;
 import com.tomato.auth.jwt.JwtPrincipal;
+import com.tomato.auth.service.AuthorizationService;
 import com.tomato.common.exception.ApiException;
 import com.tomato.order.dto.CreateOrderItemRequest;
 import com.tomato.order.dto.CreateOrderRequest;
@@ -25,7 +29,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,7 +42,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import org.mockito.InOrder;
 
 class OrderServiceTest {
 
@@ -45,6 +50,7 @@ class OrderServiceTest {
     private IdempotencyKeyRepository idempotencyKeyRepository;
     private CustomerRepository customerRepository;
     private RestaurantRepository restaurantRepository;
+    private RiderRepository riderRepository;
     private OrderService orderService;
 
     @BeforeEach
@@ -54,12 +60,15 @@ class OrderServiceTest {
         idempotencyKeyRepository = mock(IdempotencyKeyRepository.class);
         customerRepository = mock(CustomerRepository.class);
         restaurantRepository = mock(RestaurantRepository.class);
+        riderRepository = mock(RiderRepository.class);
         orderService = new OrderService(
                 orderRepository,
                 orderEventRepository,
                 idempotencyKeyRepository,
                 customerRepository,
                 restaurantRepository,
+                riderRepository,
+                new AuthorizationService(),
                 new MenuPricingService(),
                 new OrderRequestHasher()
         );
@@ -204,5 +213,103 @@ class OrderServiceTest {
         assertThat(response.total()).isEqualByComparingTo("410.00");
         verify(orderRepository, never()).save(any());
         verify(orderEventRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsSameKeyDifferentPayloadWith409ConflictWithoutSideEffects() {
+        UUID userId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        UUID restaurantId = UUID.randomUUID();
+        UUID originalOrderId = UUID.randomUUID();
+        Instant now = Instant.parse("2026-12-23T00:00:00Z");
+        CustomerEntity customer = new CustomerEntity(customerId, userId, "Alice", now);
+
+        CreateOrderRequest originalRequest = new CreateOrderRequest(restaurantId, List.of(
+                new CreateOrderItemRequest("MARGHERITA", 1)
+        ));
+        CreateOrderRequest differentPayload = new CreateOrderRequest(restaurantId, List.of(
+                new CreateOrderItemRequest("MARGHERITA", 2)
+        ));
+        String originalHash = new OrderRequestHasher().hash(originalRequest);
+
+        IdempotencyKeyEntity existingClaim = new IdempotencyKeyEntity(
+                UUID.randomUUID(), customerId, "idem-conflict", originalHash, originalOrderId, now);
+
+        when(customerRepository.findByUserId(userId)).thenReturn(Optional.of(customer));
+        when(restaurantRepository.existsById(restaurantId)).thenReturn(true);
+        when(idempotencyKeyRepository.claim(
+                any(UUID.class), any(UUID.class), anyString(), anyString(), any(UUID.class), any(Instant.class)))
+                .thenReturn(Optional.empty());
+        when(idempotencyKeyRepository.findByCustomerIdAndIdempotencyKey(customerId, "idem-conflict"))
+                .thenReturn(Optional.of(existingClaim));
+
+        assertThatThrownBy(() -> orderService.createOrder(
+                new JwtPrincipal(userId, Role.CUSTOMER), "idem-conflict", differentPayload))
+                .isInstanceOf(ApiException.class)
+                .extracting(ex -> ((ApiException) ex).getStatus())
+                .isEqualTo(HttpStatus.CONFLICT);
+
+        verify(orderRepository, never()).findById(any());
+        verify(orderRepository, never()).save(any());
+        verify(orderEventRepository, never()).save(any());
+    }
+
+    @Test
+    void getsOrderForAuthorizedParticipantsAndAdminAndRejectsOthers() {
+        UUID orderId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        UUID customerUserId = UUID.randomUUID();
+        UUID restaurantId = UUID.randomUUID();
+        UUID restaurantUserId = UUID.randomUUID();
+        UUID riderId = UUID.randomUUID();
+        UUID riderUserId = UUID.randomUUID();
+        Instant now = Instant.parse("2026-12-23T00:00:00Z");
+
+        OrderEntity order = new OrderEntity(
+                orderId, customerId, restaurantId, OrderStatus.READY, PaymentStatus.PAID,
+                new BigDecimal("300.00"), new BigDecimal("50.00"), new BigDecimal("350.00"), now);
+        // Set rider_id via reflection to avoid adding a premature mutator before Day 3 assignment.
+        try {
+            var riderField = OrderEntity.class.getDeclaredField("riderId");
+            riderField.setAccessible(true);
+            riderField.set(order, riderId);
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError(ex);
+        }
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+        when(customerRepository.findById(customerId))
+                .thenReturn(Optional.of(new CustomerEntity(customerId, customerUserId, "Alice", now)));
+        when(restaurantRepository.findById(restaurantId))
+                .thenReturn(Optional.of(new RestaurantEntity(restaurantId, restaurantUserId, "Rest", 28.45, 77.02, now)));
+        when(riderRepository.findById(riderId))
+                .thenReturn(Optional.of(new RiderEntity(riderId, riderUserId, 2, 1, now)));
+
+        assertThat(orderService.getOrder(new JwtPrincipal(customerUserId, Role.CUSTOMER), orderId).id())
+                .isEqualTo(orderId.toString());
+        assertThat(orderService.getOrder(new JwtPrincipal(restaurantUserId, Role.RESTAURANT), orderId).total())
+                .isEqualByComparingTo("350.00");
+        assertThat(orderService.getOrder(new JwtPrincipal(riderUserId, Role.RIDER), orderId).riderId())
+                .isEqualTo(riderId.toString());
+        assertThat(orderService.getOrder(new JwtPrincipal(UUID.randomUUID(), Role.ADMIN), orderId).status())
+                .isEqualTo(OrderStatus.READY);
+
+        assertThatThrownBy(() -> orderService.getOrder(new JwtPrincipal(UUID.randomUUID(), Role.CUSTOMER), orderId))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> orderService.getOrder(new JwtPrincipal(UUID.randomUUID(), Role.RESTAURANT), orderId))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> orderService.getOrder(new JwtPrincipal(UUID.randomUUID(), Role.RIDER), orderId))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void returns404WhenOrderDoesNotExist() {
+        UUID missingId = UUID.randomUUID();
+        when(orderRepository.findById(missingId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> orderService.getOrder(new JwtPrincipal(UUID.randomUUID(), Role.ADMIN), missingId))
+                .isInstanceOf(ApiException.class)
+                .extracting(ex -> ((ApiException) ex).getStatus())
+                .isEqualTo(HttpStatus.NOT_FOUND);
     }
 }

@@ -17,6 +17,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -126,5 +127,23 @@ class OrderDtoValidationTest {
         assertThat(node.get("delivery_fee").toString()).isEqualTo("50.00");
         assertThat(node.get("payment_status").asString()).isEqualTo("PENDING");
         assertThat(node.get("rider_id").isNull()).isTrue();
+    }
+
+    @Test
+    void enforcesNonNullRequiredContractFieldsOnOrderResponse() {
+        Instant now = Instant.parse("2026-12-23T00:00:00Z");
+
+        assertThatThrownBy(() -> new OrderResponse(
+                " ", OrderStatus.PLACED, new BigDecimal("350.00"),
+                "C", "R", null, PaymentStatus.PENDING, null, null, now, now))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new OrderResponse(
+                "ORD-1", null, new BigDecimal("350.00"),
+                "C", "R", null, PaymentStatus.PENDING, null, null, now, now))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new OrderResponse(
+                "ORD-1", OrderStatus.PLACED, null,
+                "C", "R", null, PaymentStatus.PENDING, null, null, now, now))
+                .isInstanceOf(NullPointerException.class);
     }
 }
