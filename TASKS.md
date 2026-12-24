@@ -241,11 +241,11 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Assert zero double assignments.
 - [x] Assert zero capacity violations.
 - [x] Assert zero expired-offer acceptances.
-- [ ] Assert no permanently stuck `PROCESSING` outbox jobs after lease recovery.
-- [ ] Save a reproducible test command and sample output in the README.
+- [x] Assert no permanently stuck `PROCESSING` outbox jobs after lease recovery.
+- [x] Save a reproducible test command and sample output in the README.
 
 ### 3. Contract and security verification
-- [ ] Run every required endpoint against local deployment.
+- [x] Run every required endpoint against local deployment.
 - [x] Verify exact paths and required JSON keys.
 - [x] Verify `id`, `status`, and `total` on order responses.
 - [x] Verify `offer_id` and `order_id` on rider offer responses.

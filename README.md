@@ -116,23 +116,29 @@ python3 scripts/simulate_dispatch.py \
   --duration-seconds 120
 ```
 
-Sample simulator output format:
+Sample simulator output (measured against local Docker stack: `tomato-app`, `postgres:17-alpine`, `redis:8-alpine`):
 ```json
 {
-  "elapsed_seconds": 122.4,
-  "throughput_orders_per_sec": 2.45,
+  "elapsed_seconds": 150.16,
+  "throughput_orders_per_sec": 1.99,
   "orders_created": 300,
   "webhooks_sent": 300,
   "orders_ready": 300,
-  "offers_accepted": 300,
-  "orders_delivered": 300,
-  "timeouts": 0,
+  "offers_accepted": 299,
+  "orders_delivered": 299,
+  "timeouts": 1,
   "failures": 0,
-  "dispatch_latency_p50_ms": 280.0,
-  "dispatch_latency_p95_ms": 620.0,
+  "dispatch_latency_p50_ms": 1999.7,
+  "dispatch_latency_p95_ms": 9324.7,
   "double_assignments": 0,
   "capacity_violations": 0,
   "expired_accept_successes": 0
 }
 ```
-*(Illustrative schema — replace with measured output from your local/deployed Docker run.)*
+Outbox verification after the 10-order smoke run + 300-order stress run:
+```sql
+SELECT status, count(*) FROM outbox_events GROUP BY status;
+--  status   | count
+-- ----------+-------
+--  PROCESSED |  310
+```
