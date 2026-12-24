@@ -55,7 +55,7 @@ Copy `.env.example` to `.env` and populate values (never commit `.env`):
 | `WEBHOOK_SECRET` | HMAC-SHA256 webhook secret | `whsec_aiopen_r2_test` |
 | `ENABLE_EVAL_HOOKS` | Enable `POST /api/eval/actors` | `true` (evaluator) / `false` |
 | `GEMINI_API_KEY` | Google AI Studio Gemini API key | *(optional; safe fallback if blank)* |
-| `GEMINI_MODEL` | Gemini model name | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Gemini model name | `gemini-3.5-flash-lite` |
 | `DISPATCH_POLL_MS` | Outbox poll safety-net interval | `250` |
 | `DISPATCH_OFFER_TIMEOUT_SECONDS` | Rider offer validity window | `30` |
 | `RIDER_LOCATION_TTL_SECONDS` | Rider online TTL in Redis | `60` |

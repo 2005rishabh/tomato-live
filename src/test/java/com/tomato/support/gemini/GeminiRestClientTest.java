@@ -31,13 +31,13 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class GeminiRestClientTest {
 
     private static final String ENDPOINT =
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
     @Test
     void executesAllowlistedToolCallLoopAndReturnsGroundedAnswer() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        GeminiProperties props = new GeminiProperties("test-key", "gemini-2.5-flash",
+        GeminiProperties props = new GeminiProperties("test-key", "gemini-3.5-flash-lite",
                 "https://generativelanguage.googleapis.com", 5, 4);
         GeminiRestClient client = new GeminiRestClient(props, builder.build(), new ObjectMapper());
 

@@ -11,7 +11,7 @@ public record GeminiProperties(
         int maxToolCalls
 ) {
 
-    public static final String DEFAULT_MODEL = "gemini-2.5-flash";
+    public static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
     public static final String DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com";
     public static final int DEFAULT_TIMEOUT_SECONDS = 10;
     public static final int DEFAULT_MAX_TOOL_CALLS = 4;
