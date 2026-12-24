@@ -12,6 +12,9 @@ spring:
       chat: none
 
 app:
+  ai:
+    gemini:
+      api-key: ""
   eval:
     enabled: false
   dispatch:

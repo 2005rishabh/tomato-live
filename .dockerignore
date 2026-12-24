@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+target/
+scripts/
+*.md
+ACCEPTED
+DELIVERED
+PICKED_UP
+READY

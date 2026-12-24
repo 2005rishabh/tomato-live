@@ -52,9 +52,9 @@ class RoleAndOwnershipAuthorizationTest {
         mockMvc.perform(post("/api/orders").header(HttpHeaders.AUTHORIZATION, admin)
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
 
-        // POST /api/support/ask -> CUSTOMER only
+        // POST /api/support/ask -> CUSTOMER only (empty payload fails validation with 400 after passing security)
         mockMvc.perform(post("/api/support/ask").header(HttpHeaders.AUTHORIZATION, customer)
-                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNotFound());
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/support/ask").header(HttpHeaders.AUTHORIZATION, restaurant)
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
         mockMvc.perform(post("/api/support/ask").header(HttpHeaders.AUTHORIZATION, rider)

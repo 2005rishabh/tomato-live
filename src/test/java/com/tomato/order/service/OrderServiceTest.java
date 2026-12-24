@@ -33,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -78,7 +79,8 @@ class OrderServiceTest {
                 new MenuPricingService(),
                 new OrderRequestHasher(),
                 new OrderStateMachine(),
-                outboxService
+                outboxService,
+                mock(ApplicationEventPublisher.class)
         );
 
         when(idempotencyKeyRepository.claim(

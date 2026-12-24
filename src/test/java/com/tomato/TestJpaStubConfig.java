@@ -12,6 +12,7 @@ import com.tomato.order.repository.OrderEventRepository;
 import com.tomato.order.repository.OrderRepository;
 import com.tomato.payment.repository.PaymentRepository;
 import com.tomato.payment.repository.WebhookEventRepository;
+import com.tomato.support.classifier.OrderDelayAssessmentRepository;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -98,5 +99,11 @@ public class TestJpaStubConfig {
     @ConditionalOnMissingBean(DispatchAttemptRepository.class)
     DispatchAttemptRepository dispatchAttemptRepositoryStub() {
         return mock(DispatchAttemptRepository.class);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(OrderDelayAssessmentRepository.class)
+    OrderDelayAssessmentRepository orderDelayAssessmentRepositoryStub() {
+        return mock(OrderDelayAssessmentRepository.class);
     }
 }

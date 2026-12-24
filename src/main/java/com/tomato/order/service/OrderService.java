@@ -27,6 +27,7 @@ import com.tomato.order.state.PaymentStatus;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +46,7 @@ public class OrderService {
     private final OrderRequestHasher orderRequestHasher;
     private final OrderStateMachine orderStateMachine;
     private final OutboxService outboxService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public OrderService(
             OrderRepository orderRepository,
@@ -57,7 +59,8 @@ public class OrderService {
             MenuPricingService menuPricingService,
             OrderRequestHasher orderRequestHasher,
             OrderStateMachine orderStateMachine,
-            OutboxService outboxService
+            OutboxService outboxService,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.orderRepository = orderRepository;
         this.orderEventRepository = orderEventRepository;
@@ -70,6 +73,7 @@ public class OrderService {
         this.orderRequestHasher = orderRequestHasher;
         this.orderStateMachine = orderStateMachine;
         this.outboxService = outboxService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -206,6 +210,9 @@ public class OrderService {
                     "{\"order_id\":\"" + savedOrder.getId() + "\"}"
             );
         }
+
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(
+                savedOrder.getId(), previousStatus, targetStatus, now));
 
         return toResponse(savedOrder);
     }

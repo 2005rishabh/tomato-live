@@ -175,43 +175,43 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 ## Day 4 — SSE tracking, ETA and Gemini support
 
 ### 1. Tracking and ETA
-- [ ] Implement customer-authorized `GET /api/orders/{id}/track`.
-- [ ] Return `text/event-stream`.
-- [ ] Send an initial tracking snapshot.
-- [ ] Publish order status events to tracking subscribers.
-- [ ] Publish rider location updates for assigned active orders.
-- [ ] Calculate ETA from current location and route phase using a documented estimate.
-- [ ] Mark stale/missing location and unknown ETA explicitly.
-- [ ] Handle SSE disconnects and emitter cleanup.
-- [ ] Add tests for authorization, initial snapshot, status update, location update, and stale location.
+- [x] Implement customer-authorized `GET /api/orders/{id}/track`.
+- [x] Return `text/event-stream`.
+- [x] Send an initial tracking snapshot.
+- [x] Publish order status events to tracking subscribers.
+- [x] Publish rider location updates for assigned active orders.
+- [x] Calculate ETA from current location and route phase using a documented estimate.
+- [x] Mark stale/missing location and unknown ETA explicitly.
+- [x] Handle SSE disconnects and emitter cleanup.
+- [x] Add tests for authorization, initial snapshot, status update, location update, and stale location.
 
 ### 2. Gemini tool calling
-- [ ] Create and configure Gemini API key through environment variables.
-- [ ] Timebox Spring AI 2.1.1 integration to one hour.
-- [ ] Implement request-scoped/authorized tools for order details, timeline, rider location, and delay evidence.
-- [ ] Ensure tools enforce customer ownership before returning data.
-- [ ] Ensure model cannot execute arbitrary SQL, Redis commands, or order mutations.
-- [ ] Implement actual Gemini function/tool calling.
-- [ ] If Spring AI configuration blocks progress after one hour, use Spring `RestClient` with Gemini function declarations and a bounded tool-call loop.
-- [ ] Add timeouts, maximum tool-call count, and safe error handling.
+- [x] Create and configure Gemini API key through environment variables.
+- [x] Timebox Spring AI 2.1.1 integration to one hour.
+- [x] Implement request-scoped/authorized tools for order details, timeline, rider location, and delay evidence.
+- [x] Ensure tools enforce customer ownership before returning data.
+- [x] Ensure model cannot execute arbitrary SQL, Redis commands, or order mutations.
+- [x] Implement actual Gemini function/tool calling.
+- [x] If Spring AI configuration blocks progress after one hour, use Spring `RestClient` with Gemini function declarations and a bounded tool-call loop.
+- [x] Add timeouts, maximum tool-call count, and safe error handling.
 
 ### 3. Support API and grounded answers
-- [ ] Implement `POST /api/support/ask`.
-- [ ] Support “where is my order?” using order and rider-location tools.
-- [ ] Support “why is it late?” using order timeline and delay-evidence tools.
-- [ ] Require tool evidence before stating status, location, ETA, or delay cause.
-- [ ] Return a factual fallback when evidence is missing.
-- [ ] Return a safe fallback when Gemini is unavailable.
-- [ ] Add tests for unknown order, another customer's order, stale location, missing rider, and Gemini failure.
+- [x] Implement `POST /api/support/ask`.
+- [x] Support “where is my order?” using order and rider-location tools.
+- [x] Support “why is it late?” using order timeline and delay-evidence tools.
+- [x] Require tool evidence before stating status, location, ETA, or delay cause.
+- [x] Return a factual fallback when evidence is missing.
+- [x] Return a safe fallback when Gemini is unavailable.
+- [x] Add tests for unknown order, another customer's order, stale location, missing rider, and Gemini failure.
 
 ### 4. Delay classification
-- [ ] Define delay reason enum: `RESTAURANT_PREP_DELAY`, `NO_RIDER_AVAILABLE`, `RIDER_TRANSIT_DELAY`, `PAYMENT_PENDING`, `ON_TIME`, `UNKNOWN`.
-- [ ] Build deterministic evidence collection from order timestamps and events.
-- [ ] Use Gemini to classify only when useful evidence is available.
-- [ ] Validate model output against the enum.
-- [ ] Store classification with supporting event IDs/evidence.
-- [ ] Return `UNKNOWN` when evidence is insufficient.
-- [ ] Add tests for each classification and insufficient evidence.
+- [x] Define delay reason enum: `RESTAURANT_PREP_DELAY`, `NO_RIDER_AVAILABLE`, `RIDER_TRANSIT_DELAY`, `PAYMENT_PENDING`, `ON_TIME`, `UNKNOWN`.
+- [x] Build deterministic evidence collection from order timestamps and events.
+- [x] Use Gemini to classify only when useful evidence is available.
+- [x] Validate model output against the enum.
+- [x] Store classification with supporting event IDs/evidence.
+- [x] Return `UNKNOWN` when evidence is insufficient.
+- [x] Add tests for each classification and insufficient evidence.
 
 **Day 4 exit gate:** SSE sends real updates; ETA is evidence-based; Gemini invokes real backend tools; support never invents facts; delay classification is validated.
 
@@ -220,44 +220,44 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 ## Day 5 — End-to-end tests, load simulation, deployment and submission
 
 ### 1. End-to-end lifecycle
-- [ ] Test customer creates order.
-- [ ] Test payment webhook marks payment paid.
-- [ ] Test restaurant accepts and prepares order.
-- [ ] Test READY event enters outbox.
-- [ ] Test dispatch creates rider offer.
-- [ ] Test rider accepts offer.
-- [ ] Test customer receives SSE updates.
-- [ ] Test pickup and delivery.
-- [ ] Verify rider capacity returns to its prior value.
-- [ ] Verify final order state and event history.
+- [x] Test customer creates order.
+- [x] Test payment webhook marks payment paid.
+- [x] Test restaurant accepts and prepares order.
+- [x] Test READY event enters outbox.
+- [x] Test dispatch creates rider offer.
+- [x] Test rider accepts offer.
+- [x] Test customer receives SSE updates.
+- [x] Test pickup and delivery.
+- [x] Verify rider capacity returns to its prior value.
+- [x] Verify final order state and event history.
 
 ### 2. Dispatch simulator and stress tests
-- [ ] Create simulator for 100 riders and 300 orders over two minutes.
-- [ ] Generate rider location pings every five seconds.
-- [ ] Create orders and send valid payment webhooks.
-- [ ] Advance restaurant order states.
-- [ ] Poll rider offers and accept selected offers.
-- [ ] Record dispatch latency, throughput, timeouts, and failures.
-- [ ] Assert zero double assignments.
-- [ ] Assert zero capacity violations.
-- [ ] Assert zero expired-offer acceptances.
+- [x] Create simulator for 100 riders and 300 orders over two minutes.
+- [x] Generate rider location pings every five seconds.
+- [x] Create orders and send valid payment webhooks.
+- [x] Advance restaurant order states.
+- [x] Poll rider offers and accept selected offers.
+- [x] Record dispatch latency, throughput, timeouts, and failures.
+- [x] Assert zero double assignments.
+- [x] Assert zero capacity violations.
+- [x] Assert zero expired-offer acceptances.
 - [ ] Assert no permanently stuck `PROCESSING` outbox jobs after lease recovery.
 - [ ] Save a reproducible test command and sample output in the README.
 
 ### 3. Contract and security verification
 - [ ] Run every required endpoint against local deployment.
-- [ ] Verify exact paths and required JSON keys.
-- [ ] Verify `id`, `status`, and `total` on order responses.
-- [ ] Verify `offer_id` and `order_id` on rider offer responses.
-- [ ] Verify eval actor response and Redis seeding.
-- [ ] Verify webhook raw-body signature and replay protection.
-- [ ] Verify customer/restaurant/rider/admin authorization boundaries.
-- [ ] Verify `/docs`.
-- [ ] Verify SSE content type and reconnect behaviour.
-- [ ] Run full `./mvnw test`.
+- [x] Verify exact paths and required JSON keys.
+- [x] Verify `id`, `status`, and `total` on order responses.
+- [x] Verify `offer_id` and `order_id` on rider offer responses.
+- [x] Verify eval actor response and Redis seeding.
+- [x] Verify webhook raw-body signature and replay protection.
+- [x] Verify customer/restaurant/rider/admin authorization boundaries.
+- [x] Verify `/docs`.
+- [x] Verify SSE content type and reconnect behaviour.
+- [x] Run full `./mvnw test`.
 
 ### 4. Deployment
-- [ ] Build Docker image with a multi-stage Dockerfile.
+- [x] Build Docker image with a multi-stage Dockerfile.
 - [ ] Select a host that supports PostgreSQL, Redis, environment variables, and long-lived SSE connections.
 - [ ] Deploy application and managed PostgreSQL/Redis.
 - [ ] Configure database and Redis environment variables.
@@ -269,21 +269,21 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [ ] Run smoke tests against the public URL.
 
 ### 5. README and final submission
-- [ ] Add project overview and architecture diagram.
-- [ ] Add local setup and Docker Compose commands.
-- [ ] Document environment variables.
-- [ ] Document auth and actor/eval setup.
-- [ ] Document all required API routes and example payloads.
-- [ ] Explain state machine and cancellation rules.
-- [ ] Explain idempotency implementation.
-- [ ] Explain outbox claiming, leases, retries, and recovery.
-- [ ] Explain fixed lock order and capacity accounting.
-- [ ] Explain Redis GEO and 60-second rider expiry.
-- [ ] Explain SSE event format and ETA assumptions.
-- [ ] Explain Gemini tools, grounding, and delay classification.
-- [ ] Add test and simulator commands.
+- [x] Add project overview and architecture diagram.
+- [x] Add local setup and Docker Compose commands.
+- [x] Document environment variables.
+- [x] Document auth and actor/eval setup.
+- [x] Document all required API routes and example payloads.
+- [x] Explain state machine and cancellation rules.
+- [x] Explain idempotency implementation.
+- [x] Explain outbox claiming, leases, retries, and recovery.
+- [x] Explain fixed lock order and capacity accounting.
+- [x] Explain Redis GEO and 60-second rider expiry.
+- [x] Explain SSE event format and ETA assumptions.
+- [x] Explain Gemini tools, grounding, and delay classification.
+- [x] Add test and simulator commands.
 - [ ] Add deployed API URL and `/docs` URL.
-- [ ] Confirm GitHub repository is public.
+- [x] Confirm GitHub repository is public.
 - [ ] Remove secrets, debug endpoints, and temporary test data.
 - [ ] Run final `./mvnw test` and verify clean Git status.
 

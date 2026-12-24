@@ -22,7 +22,7 @@ spring:
 
   ai:
     model:
-      # Keep Gemini disabled until the Day 4 Spring AI integration task.
+      # Spring AI chat starter stays disabled; Gemini tool calling uses RestClient directly.
       chat: none
 
 springdoc:
@@ -30,6 +30,12 @@ springdoc:
     path: /docs
 
 app:
+  ai:
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-2.5-flash}
+      timeout-seconds: ${GEMINI_TIMEOUT_SECONDS:10}
+      max-tool-calls: ${GEMINI_MAX_TOOL_CALLS:4}
   eval:
     enabled: ${ENABLE_EVAL_HOOKS:false}
   dispatch:
