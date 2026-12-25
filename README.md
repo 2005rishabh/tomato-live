@@ -3,7 +3,8 @@
 Real-time food-delivery, rider dispatch, live SSE tracking, and grounded AI support backend built as a **Java 21 / Spring Boot 4.2.1 modular monolith** backed by **PostgreSQL** and **Redis**.
 
 > **Live deployment:** `https://tomato-live-j338.onrender.com` | Swagger UI: `https://tomato-live-j338.onrender.com/docs` | Health: `https://tomato-live-j338.onrender.com/api/health`
-> *(Hosted on Render Free Web Service + Neon PostgreSQL 18 + Upstash Redis TLS; first request after 15 min idle may take ~30–60s to wake.)*
+>
+> **Deployment note:** This service runs on free-tier infrastructure (**Render Free** + **Neon PostgreSQL Free** + **Upstash Redis Free**). After 15 minutes of inactivity, Render sleeps the container and Neon scales compute to zero, so the first request may take ~30–60 seconds to respond. If the initial request times out or is slow, please retry `GET /api/health` once — the application wakes automatically and subsequent requests run at normal speed.
 
 ## Architecture
 
