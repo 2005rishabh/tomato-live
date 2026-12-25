@@ -144,3 +144,47 @@ SELECT status, count(*) FROM outbox_events GROUP BY status;
 -- ----------+-------
 --  PROCESSED |  310
 ```
+
+## Test Logins & Actor Setup
+
+There are no hardcoded passwords or pre-seeded static user accounts committed to the database. On the evaluator deployment (`ENABLE_EVAL_HOOKS=true`), mint fresh actors and JWTs for all roles with one call:
+
+```bash
+curl -X POST https://tomato-live-j338.onrender.com/api/eval/actors \
+  -H "Content-Type: application/json" \
+  -d '{"riders":2,"restaurants":1,"customers":1,"near":{"lat":28.4595,"lng":77.0266},"rider_capacity":2}'
+```
+
+The response returns ready-to-use `id` and `token` (JWT) values for `riders` (including `capacity`), `restaurants`, and `customers`, and seeds all riders into Redis GEO + `rider:loc:<id>` + 60-second `rider:online:<id>`. Use `Authorization: Bearer <token>` on all protected routes (and `X-Signature: t=<unix-seconds>,v1=<hex-hmac-sha256>` with `WEBHOOK_SECRET=whsec_aiopen_r2_test` on `POST /api/payments/webhook`).
+
+## Feature Status
+
+| Area | Status | Notes |
+|---|---|---|
+| Idempotent order creation (`POST /api/orders`) | Done | Atomic `INSERT ... ON CONFLICT DO NOTHING`, canonical SHA-256 hash, `409` on payload mismatch |
+| Order state machine & cancellation (`POST /api/orders/{id}/status`) | Done | Explicit transition matrix, `PAID` gate before `ACCEPTED`, idempotent repeats |
+| Signed payment webhook (`POST /api/payments/webhook`) | Done | Raw-body HMAC-SHA256, `MessageDigest.isEqual`, 300s tolerance, exact `BigDecimal`, replay guard |
+| Transactional outbox (`FOR UPDATE SKIP LOCKED`) | Done | Atomic `UPDATE ... RETURNING`, lease recovery, `AFTER_COMMIT` wake-up + 250 ms poller |
+| Rider location ingestion (`POST /api/riders/{id}/location`) | Done | All coordinate aliases, Redis GEO/hash/60s TTL, never writes pings to PG |
+| Rider discovery, offers & atomic acceptance | Done | Expanding GEO radius, untried-first + re-offer fallback, `order -> rider` lock order, `409` expiry |
+| Exact-once capacity release | Done | Guarded by `orders.capacity_released` on `DELIVERED` and `READY -> CANCELLED` |
+| SSE tracking & ETA (`GET /api/orders/{id}/track`) | Done | `text/event-stream`, initial snapshot + live updates, Haversine ETA, explicit stale/unavailable |
+| Grounded Gemini support (`POST /api/support/ask`) | Done | 4 allowlisted read-only tools, `gemini-3.5-flash-lite` via `RestClient`, safe fallback |
+| Delay classification | Done | All 6 `DelayReason` enum values, deterministic evidence + validated AI output |
+| Eval hook (`POST /api/eval/actors`) & Swagger (`/docs`) | Done | Flag-gated eval seeding; OpenAPI UI at `/docs` |
+| Redis rate limiting, surge, batching, admin analytics, frontend | Deferred | Intentionally deferred until after mandatory evaluation scope |
+
+## Documentation & Verification Links
+
+- **Architecture, data model & trade-offs:** [ARCHITECTURE.md](ARCHITECTURE.md)
+- **API contract:** [CONTRACT.md](CONTRACT.md)
+- **Task checklist:** [TASKS.md](TASKS.md)
+- **Automated suite:** `206/206` passed on host Docker (including 15 real PostgreSQL 17 & Redis 8 Testcontainers integration tests, `0` failures, `0` skipped)
+- **Live public smoke test:** `python3 scripts/smoke_live.py --base-url https://tomato-live-j338.onrender.com` (verified `HTTP 200` on `/actuator/health`, `/api/health`, `/docs`, `/api/eval/actors`, webhook + duplicate replay, SSE `/track`, and live Gemini `POST /api/support/ask` with `"fallback": false`)
+
+## AI Usage Log
+
+- **Development assistance:** Used an AI coding agent (**Antigravity / Gemini**) iteratively task-by-task following `AGENTS.md`, `CONTRACT.md`, and `TASKS.md` to scaffold Spring Boot packages, Flyway migrations, domain services, tests, `Dockerfile`, simulator/smoke scripts, and documentation.
+- **Human verification & review:** All code, security invariants (lock order, raw-body HMAC, idempotency, partial unique index, secret hygiene), local Docker builds, host Testcontainers runs (`206/206`), 100-rider/300-order stress tests, Neon PostgreSQL migrations, Upstash Redis TLS checks, and live Render smoke tests were reviewed and verified against actual outputs.
+- **Caught & fixed during verification:** Detected and switched retired Gemini model `gemini-2.5-flash` to `gemini-3.5-flash-lite` after live API testing; caught and removed accidentally placed Neon credentials from `.env.example` before committing; verified Neon direct (non-pooled) endpoint for Flyway/locking; set Render's `SERVER_PORT=10000` and JVM memory flags for 512 MB free tier.
+- **Runtime AI usage:** The deployed backend calls Google Gemini (`gemini-3.5-flash-lite`) via bounded function calling over 4 read-only order-scoped tools (`getOrderDetails`, `getOrderTimeline`, `getRiderLocation`, `getDelayEvidence`). Backend `verified_facts` are never copied from model output.
