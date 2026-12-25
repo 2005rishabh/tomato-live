@@ -2,7 +2,8 @@
 
 Real-time food-delivery, rider dispatch, live SSE tracking, and grounded AI support backend built as a **Java 21 / Spring Boot 4.2.1 modular monolith** backed by **PostgreSQL** and **Redis**.
 
-> **Deployment status:** Deployed URL pending cloud provisioning (`<DEPLOYED_API_URL>` / `<DEPLOYED_API_URL>/docs`).
+> **Live deployment:** `https://tomato-live-j338.onrender.com` | Swagger UI: `https://tomato-live-j338.onrender.com/docs` | Health: `https://tomato-live-j338.onrender.com/api/health`
+> *(Hosted on Render Free Web Service + Neon PostgreSQL 18 + Upstash Redis TLS; first request after 15 min idle may take ~30–60s to wake.)*
 
 ## Architecture
 

@@ -258,15 +258,15 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 
 ### 4. Deployment
 - [x] Build Docker image with a multi-stage Dockerfile.
-- [ ] Select a host that supports PostgreSQL, Redis, environment variables, and long-lived SSE connections.
-- [ ] Deploy application and managed PostgreSQL/Redis.
-- [ ] Configure database and Redis environment variables.
-- [ ] Configure JWT secret.
-- [ ] Configure Gemini API key.
-- [ ] Set `WEBHOOK_SECRET=whsec_aiopen_r2_test` for evaluator compatibility.
-- [ ] Set `ENABLE_EVAL_HOOKS=true` on the evaluator deployment.
-- [ ] Run Flyway migrations on deployment.
-- [ ] Run smoke tests against the public URL.
+- [x] Select a host that supports PostgreSQL, Redis, environment variables, and long-lived SSE connections.
+- [x] Deploy application and managed PostgreSQL/Redis.
+- [x] Configure database and Redis environment variables.
+- [x] Configure JWT secret.
+- [x] Configure Gemini API key.
+- [x] Set `WEBHOOK_SECRET=whsec_aiopen_r2_test` for evaluator compatibility.
+- [x] Set `ENABLE_EVAL_HOOKS=true` on the evaluator deployment.
+- [x] Run Flyway migrations on deployment.
+- [x] Run smoke tests against the public URL.
 
 ### 5. README and final submission
 - [x] Add project overview and architecture diagram.
@@ -282,7 +282,7 @@ If a task is blocked by a missing prerequisite, report the blocker and work only
 - [x] Explain SSE event format and ETA assumptions.
 - [x] Explain Gemini tools, grounding, and delay classification.
 - [x] Add test and simulator commands.
-- [ ] Add deployed API URL and `/docs` URL.
+- [x] Add deployed API URL and `/docs` URL.
 - [x] Confirm GitHub repository is public.
 - [ ] Remove secrets, debug endpoints, and temporary test data.
 - [ ] Run final `./mvnw test` and verify clean Git status.
